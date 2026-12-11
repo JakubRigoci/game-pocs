@@ -190,6 +190,9 @@
         background: rgba(8, 9, 12, 0.72);
         backdrop-filter: blur(3px);
         z-index: 10;
+        /* na výšku panel pretečie 4:3 rám – nech sa dá doscrollovať k tlačidlu */
+        overflow-y: auto;
+        touch-action: pan-y;
       }
 
       #overlay.hidden {
@@ -199,6 +202,7 @@
       #overlay .panel {
         text-align: center;
         max-width: 78%;
+        margin: auto; /* flex + auto margin: centrovanie, ktoré pri pretečení nechá scrollovať od začiatku */
         padding: 2.4em 2.8em;
         border: 1px solid rgba(240, 234, 216, 0.22);
         border-radius: 10px;
@@ -285,10 +289,60 @@
         opacity: 0.5;
         letter-spacing: 0.12em;
       }
+
+      /* klávesové hinty nemajú na dotykovom zariadení zmysel */
+      @media (pointer: coarse) {
+        #overlay .hint {
+          display: none;
+        }
+      }
+
+      /* výzva na otočenie telefónu – len dotykové zariadenie na výšku */
+      #rotate {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: rgba(14, 11, 8, 0.94);
+        border-bottom: 1px solid rgba(242, 234, 216, 0.25);
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      #rotate .phone {
+        display: inline-block;
+        width: 12px;
+        height: 20px;
+        border: 2px solid #f2ead8;
+        border-radius: 3px;
+        animation: rotate-phone 1.8s ease-in-out infinite;
+      }
+      @keyframes rotate-phone {
+        0%,
+        25% {
+          transform: rotate(0deg);
+        }
+        60%,
+        100% {
+          transform: rotate(90deg);
+        }
+      }
+      @media (pointer: coarse) and (orientation: portrait) {
+        #rotate {
+          display: flex;
+        }
+      }
     </style>
-    <script type="module" crossorigin src="./assets/index-BF87QtM4.js"></script>
+    <script type="module" crossorigin src="./assets/index-4Wy3IpOz.js"></script>
   </head>
   <body>
+    <div id="rotate"><span class="phone"></span><span>Otoč telefon na šířku</span></div>
     <div id="app">
       <div id="frame">
         <canvas id="game"></canvas>
