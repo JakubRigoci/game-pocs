@@ -305,53 +305,10 @@
           display: none;
         }
       }
-
-      /* výzva na otočenie telefónu – len dotykové zariadenie na výšku */
-      #rotate {
-        display: none;
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: 50;
-        justify-content: center;
-        align-items: center;
-        gap: 10px;
-        padding: 10px 14px;
-        background: rgba(14, 11, 8, 0.94);
-        border-bottom: 1px solid rgba(242, 234, 216, 0.25);
-        font-size: 13px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      #rotate .phone {
-        display: inline-block;
-        width: 12px;
-        height: 20px;
-        border: 2px solid #f2ead8;
-        border-radius: 3px;
-        animation: rotate-phone 1.8s ease-in-out infinite;
-      }
-      @keyframes rotate-phone {
-        0%,
-        25% {
-          transform: rotate(0deg);
-        }
-        60%,
-        100% {
-          transform: rotate(90deg);
-        }
-      }
-      @media (pointer: coarse) and (orientation: portrait) {
-        #rotate {
-          display: flex;
-        }
-      }
     </style>
     <script type="module" crossorigin src="./assets/index-4Wy3IpOz.js"></script>
   </head>
   <body>
-    <div id="rotate"><span class="phone"></span><span>Otoč telefon na šířku</span></div>
     <div id="app">
       <div id="frame">
         <canvas id="game"></canvas>
