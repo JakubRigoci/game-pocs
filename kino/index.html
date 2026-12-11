@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>ČSFD · Divák v kině (PoC)</title>
+    <style>
+      :root {
+        --accent: #c9184a;
+        --gold: #ffd166;
+        --panel: rgba(13, 15, 24, 0.92);
+        --panel-border: #2a3046;
+        --text: #f3e9ec;
+        --cond: 'Avenir Next Condensed', 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #07080d;
+        color: var(--text);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        overflow: hidden;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      img {
+        display: block;
+        pointer-events: none;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      canvas {
+        outline: none;
+      }
+
+      /* ---------- horný HUD ---------- */
+      #film-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: #171a26;
+        z-index: 10;
+      }
+      #film-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent), #ff758f);
+        transition: width 0.2s linear;
+      }
+      #hud-top {
+        position: fixed;
+        top: 4px;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .meter {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex: 1;
+        max-width: 160px;
+      }
+      .m-ico {
+        display: flex;
+        align-items: center;
+      }
+      .m-bar {
+        flex: 1;
+        height: 10px;
+        border-radius: 6px;
+        background: #141726;
+        border: 1px solid var(--panel-border);
+        overflow: hidden;
+      }
+      .m-fill {
+        height: 100%;
+        width: 100%;
+        border-radius: 7px;
+        transition: width 0.25s ease, background-color 0.25s ease;
+      }
+      #nerves-fill {
+        background: #7cc98a;
+      }
+      #romance-fill {
+        background: #ff8fab;
+      }
+      .m-fill.low {
+        animation: pulse 0.7s infinite alternate;
+      }
+      @keyframes pulse {
+        from {
+          filter: brightness(0.8);
+        }
+        to {
+          filter: brightness(1.5);
+        }
+      }
+      #score {
+        margin-left: auto;
+        font-family: var(--cond);
+        font-weight: 700;
+        font-size: 17px;
+        letter-spacing: 1px;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 10px;
+        padding: 4px 10px;
+        min-width: 58px;
+        text-align: center;
+        color: var(--gold);
+      }
+      #mute {
+        pointer-events: auto;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 10px;
+        padding: 6px 8px;
+        color: var(--text);
+      }
+
+      /* ---------- toast ---------- */
+      #toast {
+        position: fixed;
+        top: 52px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-8px);
+        background: rgba(29, 16, 22, 0.94);
+        border: 1px solid var(--panel-border);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 13px;
+        max-width: 86vw;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        opacity: 0;
+        transition: opacity 0.25s, transform 0.25s;
+        z-index: 11;
+        pointer-events: none;
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* ---------- spodný pás (pošepkanie + bota) ---------- */
+      #bottom {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 10;
+        padding: 0 8px calc(10px + env(safe-area-inset-bottom));
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+      }
+      .act-btn {
+        position: relative;
+        background: var(--panel);
+        border: 1px solid #3a2a3c;
+        border-radius: 999px;
+        color: var(--text);
+        padding: 10px 20px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .act-btn small {
+        font-family: var(--cond);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        opacity: 0.9;
+      }
+      .act-btn:active {
+        transform: scale(0.95);
+      }
+      .act-btn:disabled {
+        opacity: 0.35;
+      }
+      .act-btn .cd {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 0%;
+        background: #ff8fab;
+      }
+      .act-btn .uses {
+        position: absolute;
+        top: 2px;
+        right: 6px;
+        font-size: 10px;
+        font-weight: 700;
+        background: var(--accent);
+        border-radius: 999px;
+        padding: 1px 5px;
+      }
+      #shoe-btn.aiming {
+        border-color: var(--gold);
+        box-shadow: 0 0 9px rgba(255, 209, 102, 0.45);
+      }
+      #ammo {
+        align-self: center;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 999px;
+        padding: 10px 14px;
+      }
+      #ammo .ammo-ico {
+        margin-right: 3px;
+      }
+      #ammo .pip {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        border: 1px solid #4a5068;
+        background: transparent;
+      }
+      #ammo .pip.on {
+        background: var(--gold);
+        border-color: var(--gold);
+      }
+      #ammo.hidden,
+      .act-btn.hidden {
+        display: none;
+      }
+
+      /* ---------- kontextové menu reakcií (mechanika „výběr“) ---------- */
+      #ctx-menu {
+        position: fixed;
+        z-index: 12;
+        width: 272px;
+        background: rgba(10, 12, 20, 0.97);
+        border: 1px solid var(--panel-border);
+        border-radius: 14px;
+        padding: 8px;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      }
+      #ctx-menu.hidden {
+        display: none;
+      }
+      .cm-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-family: var(--cond);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        margin-bottom: 7px;
+        opacity: 0.95;
+      }
+      .cm-dots {
+        font-size: 10px;
+        letter-spacing: 2px;
+      }
+      .cm-row {
+        display: flex;
+        gap: 5px;
+        justify-content: center;
+      }
+      .cm-row.cm-special {
+        margin-top: 6px;
+      }
+      .cm-row.dim .cm-btn {
+        opacity: 0.45;
+      }
+      .cm-btn {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        background: rgba(21, 24, 38, 0.9);
+        border: 1px solid var(--panel-border);
+        border-radius: 10px;
+        color: var(--text);
+        padding: 7px 2px 5px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        line-height: 1;
+        overflow: hidden;
+      }
+      .cm-btn small {
+        font-family: var(--cond);
+        font-size: 9px;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        opacity: 0.75;
+        white-space: nowrap;
+        overflow: hidden;
+        max-width: 100%;
+        text-overflow: ellipsis;
+      }
+      .cm-btn .lvl {
+        width: 86%;
+        height: 3px;
+        border-radius: 2px;
+      }
+      .cm-btn:active {
+        transform: scale(0.94);
+      }
+      .cm-btn:disabled {
+        opacity: 0.3;
+      }
+      .cm-btn.best {
+        border-color: var(--gold);
+        box-shadow: 0 0 7px rgba(255, 209, 102, 0.35);
+      }
+      .cm-btn .uses {
+        position: absolute;
+        top: 2px;
+        right: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        background: var(--accent);
+        border-radius: 999px;
+        padding: 1px 5px;
+      }
+
+      /* ---------- výber mechaniky na úvodnej obrazovke ---------- */
+      #mech-pick {
+        font-size: 13px;
+        opacity: 0.85;
+        margin: 0 0 8px;
+      }
+      #mech-row {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 14px;
+        max-width: 440px;
+      }
+      .modal .mech-btn {
+        flex: 1;
+        background: var(--panel);
+        box-shadow: none;
+        border: 1px solid var(--panel-border);
+        border-radius: 14px;
+        color: var(--text);
+        padding: 12px 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        align-items: center;
+        font-family: var(--cond);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        line-height: 1.2;
+      }
+      .mech-btn small {
+        font-family: system-ui, sans-serif;
+        font-weight: 400;
+        font-size: 10.5px;
+        letter-spacing: 0;
+        text-transform: none;
+        opacity: 0.75;
+        line-height: 1.3;
+      }
+      .modal .mech-btn.sel {
+        border-color: var(--accent);
+        box-shadow: 0 0 10px rgba(201, 24, 74, 0.45);
+      }
+      .mech-btn:active {
+        transform: scale(0.97);
+      }
+
+      /* ---------- modály ---------- */
+      .modal {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background:
+          linear-gradient(rgba(4, 5, 9, 0.97), rgba(4, 5, 9, 0.97)) top / 100% 46px no-repeat,
+          linear-gradient(rgba(4, 5, 9, 0.97), rgba(4, 5, 9, 0.97)) bottom / 100% 46px no-repeat,
+          rgba(6, 7, 12, 0.9);
+        z-index: 20;
+        padding: 24px;
+        text-align: center;
+      }
+      .modal.hidden {
+        display: none;
+      }
+      .modal h1 {
+        font-family: var(--cond);
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin: 0 0 14px;
+      }
+      .modal h2 {
+        font-family: var(--cond);
+        font-size: 24px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin: 0 0 10px;
+      }
+      .modal p {
+        font-size: 14px;
+        line-height: 1.55;
+        max-width: 420px;
+        opacity: 0.92;
+        margin: 0 0 18px;
+      }
+      .modal button {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 14px;
+        font-family: var(--cond);
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        padding: 13px 30px;
+        box-shadow: 0 4px 18px rgba(201, 24, 74, 0.4);
+      }
+      .modal button:active {
+        transform: scale(0.96);
+      }
+      #result {
+        margin: 0 0 18px;
+      }
+      #splash-num {
+        font-family: var(--cond);
+        font-size: 84px;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      #splash-title {
+        font-family: var(--cond);
+        font-size: 21px;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .brand {
+        position: absolute;
+        top: 16px;
+        left: 0;
+        right: 0;
+        font-family: var(--cond);
+        font-weight: 800;
+        letter-spacing: 3px;
+        color: var(--accent);
+        font-size: 13px;
+      }
+      .mech-btn img,
+      .act-btn img,
+      .cm-head img,
+      #mute img {
+        display: block;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CKR5GL4_.js"></script>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="film-bar"><div id="film-fill"></div></div>
+    <div id="hud-top">
+      <div class="meter"><span class="m-ico" id="ico-nerves"></span><div class="m-bar"><div id="nerves-fill" class="m-fill"></div></div></div>
+      <div class="meter"><span class="m-ico" id="ico-romance"></span><div class="m-bar"><div id="romance-fill" class="m-fill"></div></div></div>
+      <div id="score">0</div>
+      <button id="mute"></button>
+    </div>
+
+    <div id="toast"></div>
+
+    <div id="bottom">
+      <div id="ammo" class="hidden"></div>
+      <button id="whisper-btn" class="act-btn"></button>
+      <button id="shoe-btn" class="act-btn"></button>
+    </div>
+
+    <div id="ctx-menu" class="hidden"></div>
+
+    <div id="splash" class="modal hidden">
+      <div id="splash-title"></div>
+      <div id="splash-num">3</div>
+    </div>
+
+    <div id="pause" class="modal hidden">
+      <h2 id="pause-title"></h2>
+      <p id="pause-info"></p>
+      <button id="resume-btn"></button>
+    </div>
+
+    <div id="overlay" class="modal">
+      <div class="brand">ČSFD · PoC</div>
+      <h1 id="ov-title">Divák v kině</h1>
+      <p id="intro-text"></p>
+      <div id="result"></div>
+      <p id="mech-pick"></p>
+      <div id="mech-row"></div>
+      <button id="play-btn"></button>
+    </div>
+
+  </body>
+</html>
