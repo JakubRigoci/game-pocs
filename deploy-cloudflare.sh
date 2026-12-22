@@ -8,9 +8,12 @@ echo "== build kino =="
 (cd ../kinoPoC && npm run build)
 echo "== build duna =="
 (cd ../dunaPoC && npm run build)
-rm -rf kino duna
+echo "== build kino-orion =="
+(cd ../kino-orion && npm run build -- --base=./)
+rm -rf kino duna kino-orion
 cp -R ../kinoPoC/dist kino
 cp -R ../dunaPoC/dist duna
+cp -R ../kino-orion/dist kino-orion
 
 # Čistý staging bez gitu a pomocných súborov
 STAGE="$(mktemp -d)"

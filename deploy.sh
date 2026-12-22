@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Nasadenie herných PoC na GitHub Pages: rebuild oboch hier, prekopírovanie
-# dist výstupov a push. Spúšťať z priečinka webDeploy: ./deploy.sh
+# Nasadenie herných PoC na GitHub Pages: rebuild hier so zdrojákmi v ../,
+# prekopírovanie dist výstupov a push. Spúšťať z priečinka webDeploy: ./deploy.sh
+# (duna-rt/ a kino-mimika/ sú hotové single-file buildy – nechávajú sa tak.)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -13,16 +14,10 @@ rm -rf kino duna
 cp -R ../kinoPoC/dist kino
 cp -R ../dunaPoC/dist duna
 
-# Kino Orion žije mimo poc/ – rebuildni ho, len ak priečinok existuje
-ORION="$HOME/Desktop/kino-poc"
-if [ -d "$ORION" ]; then
-  echo "== build kino-orion =="
-  (cd "$ORION" && npm run build -- --base=./)
-  rm -rf kino-orion
-  cp -R "$ORION/dist" kino-orion
-else
-  echo "== kino-orion: zdrojáky nenájdené ($ORION), nechávam aktuálny build =="
-fi
+echo "== build kino-orion =="
+(cd ../kino-orion && npm run build -- --base=./)
+rm -rf kino-orion
+cp -R ../kino-orion/dist kino-orion
 
 git add -A
 if git diff --cached --quiet; then
