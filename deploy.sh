@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Nasadenie herných PoC na GitHub Pages: rebuild hier so zdrojákmi v ../,
-# prekopírovanie dist výstupov a push. Spúšťať z priečinka webDeploy: ./deploy.sh
-# (duna-rt/ a kino-mimika/ sú hotové single-file buildy – nechávajú sa tak.)
+# prekopírovanie dist výstupov, sync rozcestníka a single-file hier zo ../site/
+# a push. Spúšťať z priečinka webDeploy: ./deploy.sh
+# (Cloudflare Pages sa nasadzuje samo z repa csfd-games cez build.sh.)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -18,6 +19,11 @@ echo "== build kino-orion =="
 (cd ../kino-orion && npm run build -- --base=./)
 rm -rf kino-orion
 cp -R ../kino-orion/dist kino-orion
+
+# Rozcestník a single-file hry majú zdroj pravdy v ../site/
+rm -rf duna-rt kino-mimika
+cp ../site/index.html ../site/_headers .
+cp -R ../site/duna-rt ../site/kino-mimika .
 
 git add -A
 if git diff --cached --quiet; then

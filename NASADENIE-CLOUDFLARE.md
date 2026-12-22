@@ -1,37 +1,34 @@
 # Nasadenie na Cloudflare Pages
 
-Celý tento priečinok je statický web (rozcestník + 4 hry), takže na Cloudflare
-netreba žiadny build krok — stačí ho nahrať. Súbor `_headers` pridá na
-Cloudflare `noindex` hlavičku (rovnakú funkciu ako meta tag na rozcestníku).
+Cloudflare Pages je napojené na **privátne repo `netglade/csfd-games`**
+(git integrácia): každý push do `main` spustí build a nasadí celý web.
 
-Jediné, čo musíš spraviť ty (účet a prihlásenie nemôže spraviť Claude):
+## Nastavenia v Cloudflare dashboarde
 
-## Možnosť A — napojenie na GitHub repo (odporúčané, bez CLI)
+Workers & Pages → projekt → Settings → Build:
 
-1. Zaregistruj sa / prihlás na https://dash.cloudflare.com
-2. **Workers & Pages → Create → Pages → Connect to Git**
-3. Vyber repo `JakubRigoci/game-pocs` (Cloudflare si vypýta GitHub autorizáciu)
-4. Nastavenia buildu nechaj prázdne:
-   - Framework preset: **None**
-   - Build command: *(prázdne)*
-   - Build output directory: `/`
-5. **Save and Deploy**
+| Nastavenie | Hodnota |
+| --- | --- |
+| Production branch | `main` |
+| Build command | `bash build.sh` |
+| Build output directory | `_site` |
+| Root directory | `/` (nechať prázdne) |
 
-Výsledok: web beží na `https://game-pocs.pages.dev` a **každý push do repa
-(t. j. každé spustenie `./deploy.sh`) sa automaticky nasadí aj na Cloudflare** —
-netreba nič navyše.
+`build.sh` v koreni repa zbuilduje kinoPoC, dunaPoC a kino-orion (`npm ci`
+podľa lockfile-ov) a zloží výsledok do `_site/`: rozcestník + `_headers`
++ single-file hry zo `site/` a `kino/`, `duna/`, `kino-orion/` z buildov.
 
-## Možnosť B — priamy upload cez CLI (bez väzby na GitHub)
+`site/_headers` nastaví na Cloudflare `X-Robots-Tag: noindex` pre celý web.
+Ak treba obmedziť embedovanie, pridaj tam `Content-Security-Policy:
+frame-ancestors …`.
 
-1. Zaregistruj sa / prihlás na https://dash.cloudflare.com
-2. Jednorazovo: `npx wrangler login` (otvorí prehliadač)
-3. Potom vždy: `./deploy-cloudflare.sh`
-   (zbuilduje kino + dunu, prekopíruje disty a nahrá čistý obsah priečinka
-   bez gitu a skriptov do Pages projektu `game-pocs`)
+## Alternatíva — priamy upload cez CLI (bez git integrácie)
+
+1. Jednorazovo: `npx wrangler login`
+2. `./deploy-cloudflare.sh` (builduje a nahrá obsah webDeploy do projektu `game-pocs`)
 
 ## Poznámky
 
 - Limit Cloudflare Pages je 25 MB na súbor — najväčší náš je ~6 MB (duna-rt), OK.
-- GitHub Pages verzia (`https://jakubrigoci.github.io/game-pocs/`) beží ďalej
-  nezávisle; Cloudflare je len ďalšie miesto, kde ten istý obsah žije.
-- `.nojekyll` a `deploy.sh` sa Cloudflare netýkajú (možnosť B ich ani nenahráva).
+- GitHub Pages (`https://jakubrigoci.github.io/game-pocs/`) beží ďalej nezávisle
+  cez `./deploy.sh`; zdroj pravdy pre rozcestník a single-file hry je `../site/`.
