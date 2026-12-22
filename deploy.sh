@@ -13,6 +13,17 @@ rm -rf kino duna
 cp -R ../kinoPoC/dist kino
 cp -R ../dunaPoC/dist duna
 
+# Kino Orion žije mimo poc/ – rebuildni ho, len ak priečinok existuje
+ORION="$HOME/Desktop/kino-poc"
+if [ -d "$ORION" ]; then
+  echo "== build kino-orion =="
+  (cd "$ORION" && npm run build -- --base=./)
+  rm -rf kino-orion
+  cp -R "$ORION/dist" kino-orion
+else
+  echo "== kino-orion: zdrojáky nenájdené ($ORION), nechávam aktuálny build =="
+fi
+
 git add -A
 if git diff --cached --quiet; then
   echo "Žiadne zmeny na nasadenie."
