@@ -3,15 +3,17 @@
 Cloudflare Pages je napojené na **privátne repo `netglade/csfd-games`**
 (git integrácia): každý push do `main` spustí build a nasadí celý web.
 
-## Nastavenia v Cloudflare dashboarde
+## Nastavenia v Cloudflare dashboarde (Workers Builds)
 
-Workers & Pages → projekt → Settings → Build:
+Nový Cloudflare flow (Workers) nemá „build output directory“ — výstupný
+priečinok určuje `wrangler.jsonc` v koreni repa (`assets.directory: ./_site`).
+V dashboarde treba len:
 
 | Nastavenie | Hodnota |
 | --- | --- |
 | Production branch | `main` |
 | Build command | `bash build.sh` |
-| Build output directory | `_site` |
+| Deploy command | `npx wrangler deploy` |
 | Root directory | `/` (nechať prázdne) |
 
 `build.sh` v koreni repa zbuilduje kinoPoC, dunaPoC a kino-orion (`npm ci`
